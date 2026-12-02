@@ -1,0 +1,594 @@
+// AbuPay — e-wallet schema.
+// M1 scope: double-entry ledger spine + core identity + audit log.
+// Feature tables (Card, Remittance, SalaryBatch, DuitNow, etc.) are added in their milestones.
+// Money rule: all amounts are integer sen stored as BigInt. No floats. Balance is derived from Posting rows.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum LedgerSide {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerAccountType {
+  USER_WALLET                // customer e-money (liability of issuer, credit-normal)
+  FLOAT_SETTLEMENT           // trust/bank float backing customer money 1:1 (asset)
+  FEES_INCOME
+  FX_SPREAD_INCOME
+  POINTS_LIABILITY
+  REMITTANCE_PAYABLE         // funds reserved for in-flight remittance
+  RELOAD_CLEARING
+  CASHOUT_CLEARING
+  EMPLOYER_FUNDING_CLEARING  // employer salary funds before crediting employees
+  SUSPENSE
+}
+
+enum AccountOwnerType {
+  USER
+  SYSTEM
+  EMPLOYER
+  PARTNER
+}
+
+enum WalletTier {
+  BASIC
+  STANDARD
+}
+
+enum WalletStatus {
+  ACTIVE
+  FROZEN
+  SUSPENDED
+  CLOSED
+}
+
+enum TransactionType {
+  RELOAD
+  TRANSFER_OUT
+  TRANSFER_IN
+  QR_PAY
+  QR_RECEIVE
+  CASH_OUT
+  MONEY_REQUEST_SETTLEMENT
+  AUTO_DEBIT
+  SALARY_CREDIT
+  REMITTANCE_OUT
+  CARD_PURCHASE
+  CARD_REFUND
+  FEE
+  POINTS_REBATE_CASH
+  REVERSAL
+  ADJUSTMENT
+}
+
+enum TransactionStatus {
+  PENDING
+  AUTHORIZED
+  HELD
+  SETTLED
+  FAILED
+  REVERSED
+  EXPIRED
+}
+
+// ──────────────────── Core identity (minimal; expanded in M2) ────────────────────
+
+model User {
+  id                String    @id @default(cuid())
+  phoneE164         String    @unique
+  name              String?
+  email             String?   @unique
+  pinHash           String?
+  pinFailedAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
+  preferredLanguage String    @default("en") // en | ms | bn | id | ne | my
+  pinlessEnabled    Boolean   @default(false)
+  pinlessThreshold  BigInt    @default(0) // sen; outgoing payments <= this skip PIN on a trusted device
+  status            String    @default("ACTIVE") // ACTIVE | LOCKED | SUSPENDED
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  wallet           Wallet?
+  kycProfile       KycProfile?
+  devices          Device[]
+  notifications    Notification[]
+  cards            Card[]
+  duitNowIds       DuitNowId[]
+  duitNowFavourites DuitNowFavourite[]
+  bankAccounts     BankAccount[]
+  pointsTxns       PointsTxn[]
+  requestsMade     MoneyRequest[]     @relation("RequesterRequests")
+  requestsReceived MoneyRequest[]     @relation("PayerRequests")
+  mandates         RecurringMandate[]
+}
+
+model DuitNowId {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proxyType  String // MOBILE | PASSPORT | NRIC | ARMY
+  proxyValue String
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([proxyType, proxyValue])
+  @@index([userId])
+}
+
+model DuitNowFavourite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname   String
+  proxyType  String
+  proxyValue String
+  bankCode   String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PointsTxn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points    Int // positive = earned, negative = redeemed
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum MoneyRequestStatus {
+  PENDING
+  PAID
+  DECLINED
+  EXPIRED
+}
+
+model MoneyRequest {
+  id            String             @id @default(cuid())
+  requesterId   String
+  requester     User               @relation("RequesterRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  payerId       String
+  payer         User               @relation("PayerRequests", fields: [payerId], references: [id], onDelete: Cascade)
+  amount        BigInt // sen
+  note          String?
+  status        MoneyRequestStatus @default(PENDING)
+  transactionId String?
+  createdAt     DateTime           @default(now())
+
+  @@index([payerId, status])
+  @@index([requesterId, createdAt])
+}
+
+enum MandateStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+model RecurringMandate {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billerName String
+  maxAmount  BigInt // sen
+  frequency  String // WEEKLY | MONTHLY
+  nextRunAt  DateTime
+  lastRunAt  DateTime?
+  status     MandateStatus @default(ACTIVE)
+  createdAt  DateTime      @default(now())
+
+  @@index([userId, status])
+}
+
+// ──────────────────── Migrant features: salary batches + remittance (M5) ────────────────────
+
+model Employer {
+  id             String        @id @default(cuid())
+  name           String
+  registrationNo String?
+  status         String        @default("ACTIVE")
+  createdAt      DateTime      @default(now())
+  batches        SalaryBatch[]
+}
+
+enum SalaryBatchStatus {
+  DRAFT
+  FUNDED // employer money received into funding clearing
+  PROCESSING
+  COMPLETED
+  PARTIALLY_FAILED
+  FAILED
+}
+
+model SalaryBatch {
+  id            String            @id @default(cuid())
+  employerId    String
+  employer      Employer          @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  reference     String            @unique
+  status        SalaryBatchStatus @default(DRAFT)
+  totalAmount   BigInt            @default(0) // sen
+  employeeCount Int               @default(0)
+  fundedAt      DateTime?
+  processedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  items         SalaryItem[]
+}
+
+model SalaryItem {
+  id            String      @id @default(cuid())
+  batchId       String
+  batch         SalaryBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  phoneE164     String // employee phone (resolved to a user at processing)
+  userId        String?
+  amount        BigInt // sen
+  status        String      @default("PENDING") // PENDING | CREDITED | UNMATCHED | FAILED
+  transactionId String?
+  failureReason String?
+}
+
+enum RemittanceStatus {
+  QUOTED
+  FUNDS_RESERVED
+  COMPLIANCE_REVIEW
+  SUBMITTED_TO_PARTNER
+  PARTNER_PROCESSING
+  PAID_OUT
+  FAILED
+  REFUNDED
+}
+
+model RemittanceBeneficiary {
+  id           String        @id @default(cuid())
+  userId       String
+  fullName     String
+  country      String // ISO-3166 alpha-2 of payout country
+  currency     String // payout currency, e.g. BDT, IDR, NPR
+  payoutMethod String        @default("BANK") // BANK | CASH_PICKUP | WALLET
+  bankName     String?
+  accountNo    String?
+  relationship String?
+  createdAt    DateTime      @default(now())
+  remittances  Remittance[]
+
+  @@index([userId])
+}
+
+model Remittance {
+  id              String                @id @default(cuid())
+  userId          String
+  beneficiaryId   String
+  beneficiary     RemittanceBeneficiary @relation(fields: [beneficiaryId], references: [id])
+  reference       String                @unique
+  corridor        String // e.g. MY_BD
+  status          RemittanceStatus      @default(QUOTED)
+  sendAmount      BigInt // sen (MYR)
+  fee             BigInt                @default(0) // sen (MYR)
+  fxRate          Decimal               @db.Decimal(18, 6) // MYR -> receive currency
+  receiveAmount   BigInt // minor units of receive currency
+  receiveCurrency String
+  purpose         String?
+  sourceOfFunds   String?
+  quoteExpiresAt  DateTime
+  transactionId   String? // ledger debit when funds reserved
+  paidOutAt       DateTime?
+  failureReason   String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+enum CardFormFactor {
+  VIRTUAL
+  PHYSICAL
+}
+
+enum CardStatus {
+  REQUESTED // physical card applied for, not yet active
+  ACTIVE
+  FROZEN
+  BLOCKED
+  EXPIRED
+  CANCELLED
+}
+
+// A payment card. SECURITY: only the processor token + last4/BIN/expiry are stored.
+// Full PAN/CVV are NEVER persisted — they are fetched on demand from the processor.
+model Card {
+  id                 String         @id @default(cuid())
+  userId             String
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formFactor         CardFormFactor
+  status             CardStatus     @default(ACTIVE)
+  processorCardToken String         @unique
+  network            String         @default("VISA")
+  bin                String // first 6 (display only)
+  panLast4           String // last 4 (display only)
+  expiryMonth        Int
+  expiryYear         Int
+  cardholderName     String
+  // Usage preferences
+  onlineEnabled      Boolean        @default(true)
+  contactlessEnabled Boolean        @default(true)
+  overseasEnabled    Boolean        @default(false)
+  ecommerceEnabled   Boolean        @default(true)
+  perTxnLimit        BigInt? // sen
+  dailyLimit         BigInt? // sen
+  shippingAddress    Json? // physical card delivery: { recipient, line, city, state, postcode, phone }
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([userId])
+}
+
+// Saved Malaysian bank accounts for cash-out (reusable across withdrawals).
+model BankAccount {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankCode    String // from lib/banks/malaysia.ts
+  bankName    String // snapshot of display name
+  accountNo   String
+  accountName String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // TXN_IN | TXN_OUT | SECURITY | KYC | PROMO | SALARY | REMITTANCE
+  title     String
+  body      String
+  data      Json?
+  moneyIn   Boolean   @default(false) // drives the client "kaching" cue
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ──────────────────── Auth: OTP, devices, KYC, tier limits (M2) ────────────────────
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phoneE164  String
+  codeHash   String // bcrypt hash of the OTP — never store the plaintext code
+  purpose    String    @default("REGISTER") // REGISTER | LOGIN | RESET
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phoneE164, purpose, createdAt])
+}
+
+enum DeviceStatus {
+  TRUSTED
+  PENDING
+  REVOKED
+}
+
+model Device {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fingerprint String // client-supplied stable device id
+  label       String? // e.g. "Samsung Galaxy A15"
+  platform    String? // android | ios | web
+  status      DeviceStatus @default(TRUSTED)
+  pushToken   String?
+  boundAt     DateTime     @default(now())
+  lastSeenAt  DateTime     @default(now())
+  revokedAt   DateTime?
+
+  @@unique([userId, fingerprint])
+  @@index([userId, status])
+}
+
+enum KycStatus {
+  UNVERIFIED
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum IdType {
+  PASSPORT
+  MYKAD
+  MYPR
+  MYKAS
+}
+
+model KycProfile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status          KycStatus @default(UNVERIFIED)
+  fullName        String?
+  nationality     String? // ISO-3166 alpha-3, e.g. BGD, IDN, NPL
+  dateOfBirth     DateTime?
+  idType          IdType?
+  idNumberHash    String? // tokenized; never store raw ID number in plaintext
+  idExpiry        DateTime?
+  workPermitType  String?
+  workPermitExpiry DateTime?
+  livenessScore   Float?
+  livenessPassedAt DateTime? // set by the server-side liveness gate; the form step only checks this
+  faceMatchScore  Float?
+  reviewedByAdminId String?
+  reviewedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  documents KycDocument[]
+}
+
+model KycDocument {
+  id                 String     @id @default(cuid())
+  kycProfileId       String
+  kycProfile         KycProfile @relation(fields: [kycProfileId], references: [id], onDelete: Cascade)
+  docType            String // ID_FRONT | ID_BACK | PASSPORT_BIO | WORK_PERMIT | SELFIE_LIVENESS
+  storageKey         String // object-storage key — bytes NEVER stored in Postgres
+  mimeType           String?
+  sizeBytes          Int?
+  sha256             String?
+  verificationStatus String     @default("PENDING")
+  uploadedAt         DateTime   @default(now())
+  expiresAt          DateTime?
+
+  @@index([kycProfileId, docType])
+}
+
+// Wallet limits as versioned data, so compliance can tune ceilings without a deploy.
+model TierLimit {
+  id            String     @id @default(cuid())
+  tier          WalletTier
+  limitType     String // MAX_BALANCE | PER_TXN | DAILY_OUT | MONTHLY_OUT | ANNUAL_REMITTANCE | MAX_RELOAD_DAILY
+  amount        BigInt // sen
+  currency      String     @default("MYR")
+  effectiveFrom DateTime   @default(now())
+  effectiveTo   DateTime?
+
+  @@index([tier, limitType, effectiveFrom])
+}
+
+// ──────────────────────── Ledger ────────────────────────
+
+model LedgerAccount {
+  id              String            @id @default(cuid())
+  type            LedgerAccountType
+  ownerType       AccountOwnerType
+  ownerId         String // polymorphic: User.id for USER_WALLET, "SYSTEM" for system accounts, Employer/Partner id otherwise
+  currency        String            @default("MYR")
+  normalSide      LedgerSide // DEBIT for assets, CREDIT for liabilities/income
+  allowNegative   Boolean           @default(false)
+  balanceCached   BigInt            @default(0) // read-model only (sen); recomputable from postings
+  balanceCachedAt DateTime?
+  createdAt       DateTime          @default(now())
+
+  wallet   Wallet?   @relation("WalletAccount")
+  postings Posting[]
+
+  @@unique([type, ownerId, currency])
+  @@index([ownerType, ownerId])
+}
+
+model Wallet {
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier            WalletTier    @default(BASIC)
+  status          WalletStatus  @default(ACTIVE)
+  currency        String        @default("MYR")
+  ledgerAccountId String        @unique
+  ledgerAccount   LedgerAccount @relation("WalletAccount", fields: [ledgerAccountId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Transaction {
+  id                String            @id @default(cuid())
+  reference         String            @unique // human-facing, e.g. TXN-XXXX
+  type              TransactionType
+  status            TransactionStatus @default(SETTLED)
+  idempotencyKey    String            @unique // dedupes retried API calls / rail webhooks
+  currency          String            @default("MYR")
+  amount            BigInt // gross headline for display/monitoring (sen)
+  description       String?
+  initiatedByUserId String? // null for system/employer batch
+  relatedEntityType String?
+  relatedEntityId   String?
+  metadata          Json?
+  reversalOfId      String?           @unique
+  reversalOf        Transaction?      @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy        Transaction?      @relation("Reversal")
+  settledAt         DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  postings Posting[]
+
+  @@index([type, status])
+  @@index([initiatedByUserId, createdAt])
+}
+
+model Posting {
+  id              String        @id @default(cuid())
+  transactionId   String
+  transaction     Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  ledgerAccountId String
+  ledgerAccount   LedgerAccount @relation(fields: [ledgerAccountId], references: [id])
+  direction       LedgerSide
+  amount          BigInt // always positive (sen); direction carries the sign
+  currency        String        @default("MYR")
+  createdAt       DateTime      @default(now())
+
+  @@index([ledgerAccountId, createdAt])
+  @@index([transactionId])
+}
+
+// ──────────────────── Audit (cross-cutting, present from M1) ────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorType  String // USER | ADMIN | SYSTEM
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorType, actorId, createdAt])
+}
+
+// ──────────────────── Admin / back-office (M7) ────────────────────
+// Separate from customer `User` (admins are not wallet-holders). Email+password auth.
+// AuditLog.actorType='ADMIN' + KycProfile.reviewedByAdminId reference AdminUser.id.
+
+enum AdminRole {
+  SUPER_ADMIN // full access incl. admin management + tier limits
+  COMPLIANCE  // KYC + AML review, tier limits, adjustments
+  OPERATOR    // salary disbursement, user freeze/unfreeze
+  SUPPORT     // read-only across surfaces
+}
+
+enum AdminStatus {
+  ACTIVE
+  DISABLED
+}
+
+model AdminUser {
+  id                String      @id @default(cuid())
+  email             String      @unique
+  passwordHash      String
+  name              String
+  role              AdminRole
+  status            AdminStatus @default(ACTIVE)
+  mustResetPassword Boolean     @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}

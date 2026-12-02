@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans bg-brand-bg text-gray-900;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { @apply bg-gray-100 rounded-full; }
+::-webkit-scrollbar-thumb { @apply bg-gray-300 rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-gray-400; }
+
+/* Cards */
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-200 p-6 transition-all;
+  }
+  .card-flat { @apply bg-white rounded-2xl border border-gray-200 p-6; }
+  .card-header { @apply flex items-center justify-between mb-4 pb-3 border-b border-gray-100; }
+  .card-title { @apply text-xl font-semibold text-gray-900 flex items-center gap-2; }
+}
+
+/* Buttons (rounded-lg, MAIA blue) */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary   { @apply bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500 shadow-sm hover:shadow-md; }
+  .btn-secondary { @apply bg-gray-700 text-white hover:bg-gray-800 focus:ring-gray-500 shadow-sm; }
+  .btn-outline   { @apply border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-300 bg-white; }
+  .btn-ghost     { @apply text-gray-700 hover:bg-gray-100 focus:ring-gray-300; }
+  .btn-danger    { @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm; }
+  .btn-lg        { @apply px-6 py-3 text-base; }
+  .btn-sm        { @apply px-3 py-1.5 text-xs; }
+}
+
+/* Badges */
+@layer components {
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .badge-primary { @apply bg-primary-50 text-primary-700; }
+  .badge-success { @apply bg-green-50 text-green-700; }
+  .badge-warning { @apply bg-amber-50 text-amber-700; }
+  .badge-error   { @apply bg-red-50 text-red-700; }
+  .badge-ink     { @apply bg-gray-100 text-gray-700; }
+  .badge-lg      { @apply px-3 py-1 text-sm; }
+}
+
+/* Inputs */
+@layer components {
+  .input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20;
+  }
+  .input-error { @apply border-red-500 focus:border-red-500 focus:ring-red-500/20; }
+}
+
+/* Misc */
+@layer components {
+  .section-label { @apply text-xs font-semibold uppercase tracking-wider text-gray-500; }
+
+  /* Masks PIN digits without using a password field (avoids browser "save password" prompts). */
+  .pin-mask { -webkit-text-security: disc; text-security: disc; }
+
+  /* Admin back-office tables (used by components/admin/DataTable). */
+  .table { @apply w-full text-sm text-left; }
+  .table thead { @apply bg-gray-50 text-xs uppercase text-gray-500; }
+  .table th { @apply px-6 py-3 font-medium; }
+  .table tbody tr { @apply border-b border-gray-100 hover:bg-gray-50; }
+  .table td { @apply px-6 py-4; }
+}
+
+/* Print: hide app chrome; print the document on a normal page (used by account statements). */
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+}
+
+/* Animations */
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes scaleIn { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.animate-fade-in  { animation: fadeIn 0.4s ease-in; }
+.animate-slide-up { animation: slideUp 0.4s ease-out; }
+.animate-scale-in { animation: scaleIn 0.2s ease-out; }
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+}

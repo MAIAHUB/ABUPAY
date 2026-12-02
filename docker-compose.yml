@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: abupay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-abupay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-abupay}
+      POSTGRES_DB: ${POSTGRES_DB:-abupay}
+    volumes:
+      - abupay_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-abupay} -d ${POSTGRES_DB:-abupay}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+    container_name: abupay-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Internal Postgres has no TLS → sslmode=disable (avoids Prisma P1011/P1017).
+      DATABASE_URL: postgresql://${POSTGRES_USER:-abupay}:${POSTGRES_PASSWORD:-abupay}@postgres:5432/${POSTGRES_DB:-abupay}?schema=public&sslmode=disable&connection_limit=15&pool_timeout=30
+      NODE_ENV: production
+      SESSION_SECRET: ${SESSION_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      # UAT escape hatch: when "true", the register API returns the OTP in its response
+      # (shown in-app) so users can self-register without an SMS provider. REMOVE for launch.
+      ALLOW_DEV_OTP: ${ALLOW_DEV_OTP:-}
+      # Admin back-office (M7): seeds the first SUPER_ADMIN on boot (idempotent).
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Remittances at/above this many sen are held for AML compliance review (default RM5,000).
+      REMIT_AML_THRESHOLD_SEN: ${REMIT_AML_THRESHOLD_SEN:-}
+    # Dokploy's Traefik lives on the external `dokploy-network`; the app must join it
+    # so the domain can route to container port 3003. (postgres stays on `default` only.)
+    expose:
+      - "3003"
+    # The app is multi-homed: `default` to reach Postgres, `dokploy-network` so Traefik
+    # can reach it. Routing/SSL is owned by the Dokploy UI Domain entry — we add NO
+    # router/Host labels here (that caused the duplicate-router conflict, commit 5f5d221).
+    networks:
+      - default
+      - dokploy-network
+    # THE fix for the recurring 502 Bad Gateway: a container on >1 network gives Traefik's
+    # Docker provider an ambiguous IP, and it often picks the unreachable `default`-network
+    # IP. This single label is NOT a router — it just tells Traefik which network to use to
+    # reach this container, so it resolves the dokploy-network IP. Coexists with the UI Domain.
+    labels:
+      - "traefik.docker.network=dokploy-network"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3003/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  abupay_pg_data:
+
+networks:
+  dokploy-network:
+    external: true
