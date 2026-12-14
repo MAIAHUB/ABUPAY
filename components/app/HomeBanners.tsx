@@ -16,8 +16,8 @@ export function HomeBanners() {
           className="rounded-2xl border border-accent-500/50 bg-white p-3 flex flex-col hover:shadow-md transition-all"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={b.img} alt={b.title} className="w-full aspect-square object-contain" />
-          <div className="mt-1 font-semibold text-sm text-primary-800 leading-snug">{b.title}</div>
+          <img src={b.img} alt="" className="w-full aspect-square rounded-xl bg-accent-50 p-2 object-contain" />
+          <div className="mt-2 font-semibold text-sm text-primary-700 leading-snug">{b.title}</div>
           <div className="text-[11px] text-gray-500">{b.sub}</div>
         </Link>
       ))}
