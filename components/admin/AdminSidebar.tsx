@@ -103,7 +103,7 @@ export function AdminSidebar({
         )}
       >
         <div className="flex h-16 items-center justify-between border-b border-gray-200 px-4">
-          <Logo className={isCollapsed ? 'h-6 w-auto mx-auto text-xs' : 'h-7 w-auto'} />
+          <Logo markOnly={isCollapsed} className={isCollapsed ? 'h-6 w-auto mx-auto' : 'h-7 w-auto'} />
           <button onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden" aria-label="Close sidebar">
             <X className="h-5 w-5" />
           </button>
