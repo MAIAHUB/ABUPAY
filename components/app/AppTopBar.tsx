@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Bell, LogOut } from 'lucide-react'
 import { useNotifications } from './NotificationProvider'
 import { Logo } from './Logo'
+import { ThemeToggle } from './ThemeToggle'
 
 export function AppTopBar() {
   const router = useRouter()
@@ -19,6 +20,7 @@ export function AppTopBar() {
     <header className="flex items-center justify-between">
       <Logo className="h-10 w-auto" />
       <div className="flex items-center gap-1">
+        <ThemeToggle />
         <Link href="/app/notifications" className="relative p-2 rounded-lg hover:bg-gray-100" aria-label="Notifications">
           <Bell className="w-5 h-5 text-gray-600" />
           {unread > 0 && (

@@ -111,7 +111,7 @@ export default function ScanPay() {
           <div className="text-center space-y-4">
             <div className="flex justify-center"><Logo className="h-9 w-auto" /></div>
             <p className="text-sm text-gray-500">Show this so others can pay you with DuitNow.</p>
-            <div className="mx-auto inline-block p-3 rounded-2xl border-2 border-gray-200 bg-white">
+            <div className="mx-auto inline-block p-3 rounded-2xl border-2 border-gray-200 bg-[#ffffff]">
               {myQr ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={myQr} alt="My MegaPay QR" className="w-60 h-60" />
