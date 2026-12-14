@@ -13,7 +13,7 @@ export function HomeBanners() {
         <Link
           key={b.href}
           href={b.href}
-          className="rounded-2xl border border-gray-200 bg-white p-3 flex flex-col hover:shadow-md transition-all"
+          className="rounded-2xl border border-accent-500/50 bg-white p-3 flex flex-col hover:shadow-md transition-all"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={b.img} alt={b.title} className="w-full aspect-square object-contain" />

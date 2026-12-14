@@ -28,7 +28,7 @@ export function BalanceCard({
   const masked = id.length > 7 ? `${id.slice(0, 3)}••••${id.slice(-4)}` : id
 
   return (
-    <section className="rounded-2xl p-6 text-white shadow-sm bg-gradient-to-br from-primary-700 to-primary-500">
+    <section className="rounded-2xl border border-accent-500 p-6 text-white shadow-sm bg-gradient-to-br from-primary-700 to-primary-500">
       <div className="flex items-center justify-between">
         <span className="font-semibold text-sm text-white">{name}</span>
         <span className="badge bg-white/15 text-white">{tier === 'STANDARD' ? 'Standard Wallet' : 'Basic Wallet'}</span>

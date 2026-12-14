@@ -252,7 +252,7 @@ function CardFace({ card, secure, holderName }: { card: CardDTO; secure?: Secure
   const frozen = card.status === 'FROZEN'
   const holder = (holderName || 'MegaPay Member').toUpperCase()
   return (
-    <div className={`relative rounded-2xl p-6 text-white shadow-md bg-gradient-to-br from-primary-800 to-primary-500 overflow-hidden ${frozen ? 'opacity-60' : ''}`}>
+    <div className={`relative rounded-2xl border border-accent-500 p-6 text-white shadow-md bg-gradient-to-br from-primary-800 to-primary-500 overflow-hidden ${frozen ? 'opacity-60' : ''}`}>
       {/* subtle brand watermark */}
       <div className="pointer-events-none absolute -right-8 -top-10 w-40 h-40 rounded-full bg-white/5" />
       <div className="pointer-events-none absolute -right-2 top-10 w-28 h-28 rounded-full bg-white/5" />
