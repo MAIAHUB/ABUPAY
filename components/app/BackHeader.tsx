@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { Logo } from './Logo'
 
-/** Standardized sub-page header: centered AbuPay logo with a back chevron. No page title. */
+/** Standardized sub-page header: centered MegaPay logo with a back chevron. No page title. */
 export function BackHeader({ href = '/app/profile' }: { title?: string; href?: string }) {
   return (
     <div className="relative flex items-center justify-center h-9 mb-5">

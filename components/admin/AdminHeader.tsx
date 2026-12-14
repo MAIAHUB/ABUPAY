@@ -42,7 +42,7 @@ export function AdminHeader({ admin, onToggleSidebar }: { admin: Admin; onToggle
         <button onClick={onToggleSidebar} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden" aria-label="Toggle sidebar">
           <Menu className="h-5 w-5" />
         </button>
-        <span className="text-sm font-medium text-gray-700">AbuPay Admin</span>
+        <span className="text-sm font-medium text-gray-700">MegaPay Admin</span>
       </div>
 
       <div className="relative">

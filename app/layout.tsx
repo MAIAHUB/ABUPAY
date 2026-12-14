@@ -6,12 +6,8 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
-  title: 'AbuPay — e-wallet for migrant workers',
+  title: 'MegaPay — e-wallet for migrant workers',
   description: 'Salary wallet and cross-border remittance for migrant workers in Malaysia. Operated under a BNM e-money licence.',
-  icons: {
-    icon: '/abupay-logo.png',
-    apple: '/abupay-logo.png',
-  },
 }
 
 export const viewport: Viewport = {

@@ -70,7 +70,7 @@ export default function Login() {
           <PinInput value={pin} onChange={setPin} onComplete={login} disabled={busy} />
           {busy && <div className="flex justify-center text-gray-400"><Loader2 className="w-5 h-5 animate-spin" /></div>}
           <p className="text-center text-sm text-gray-500">
-            New to AbuPay? <Link href="/onboarding" className="text-primary-600 font-medium">Create an account</Link>
+            New to MegaPay? <Link href="/onboarding" className="text-primary-600 font-medium">Create an account</Link>
           </p>
         </div>
       </div>

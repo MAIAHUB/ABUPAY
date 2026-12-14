@@ -4,11 +4,11 @@ import { transferP2P, OperationError } from './operations'
 import { notify } from '../notify'
 import { formatMYR } from '../money'
 
-/** Create a money request from another AbuPay user (the payer). Notifies the payer. */
+/** Create a money request from another MegaPay user (the payer). Notifies the payer. */
 export async function createRequest(requesterId: string, payerPhone: string, sen: bigint, note?: string) {
   if (sen <= 0n) throw new OperationError('Enter an amount greater than zero.')
   const payer = await prisma.user.findUnique({ where: { phoneE164: normalizePhone(payerPhone) } })
-  if (!payer) throw new OperationError('No AbuPay user with that number.')
+  if (!payer) throw new OperationError('No MegaPay user with that number.')
   if (payer.id === requesterId) throw new OperationError('You cannot request from yourself.')
 
   const requester = await prisma.user.findUnique({ where: { id: requesterId } })

@@ -41,11 +41,11 @@ export async function reload(userId: string, sen: bigint, idempotencyKey: string
   return txn
 }
 
-/** P2P transfer to another AbuPay user by phone. Both legs are user wallets. PIN is checked by the route. */
+/** P2P transfer to another MegaPay user by phone. Both legs are user wallets. PIN is checked by the route. */
 export async function transferP2P(senderUserId: string, toPhone: string, sen: bigint, idempotencyKey: string, note?: string) {
   if (sen <= 0n) throw new OperationError('Enter an amount greater than zero.')
   const recipient = await prisma.user.findUnique({ where: { phoneE164: normalizePhone(toPhone) } })
-  if (!recipient) throw new OperationError('No AbuPay user with that number.')
+  if (!recipient) throw new OperationError('No MegaPay user with that number.')
   if (recipient.id === senderUserId) throw new OperationError('You cannot transfer to yourself.')
 
   const sender = await ensureUserWallet(senderUserId)

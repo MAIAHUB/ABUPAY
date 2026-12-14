@@ -12,7 +12,7 @@ export class CardError extends Error {
 
 async function cardholderName(userId: string): Promise<string> {
   const user = await prisma.user.findUnique({ where: { id: userId }, include: { kycProfile: true } })
-  const name = user?.kycProfile?.fullName || user?.name || 'ABUPAY MEMBER'
+  const name = user?.kycProfile?.fullName || user?.name || 'MEGAPAY MEMBER'
   return name.toUpperCase().slice(0, 26)
 }
 
@@ -36,7 +36,7 @@ export async function issueVirtualCard(userId: string) {
       cardholderName: await cardholderName(userId),
     },
   })
-  await notify({ userId, type: 'SECURITY', title: 'Virtual card ready', body: `Your AbuPay VISA ending ${card.panLast4} is active.` })
+  await notify({ userId, type: 'SECURITY', title: 'Virtual card ready', body: `Your MegaPay VISA ending ${card.panLast4} is active.` })
   return card
 }
 
@@ -70,7 +70,7 @@ export async function applyPhysicalCard(userId: string, address: ShippingAddress
       shippingAddress: { ...address },
     },
   })
-  await notify({ userId, type: 'SECURITY', title: 'Physical card requested', body: `Your AbuPay card ending ${card.panLast4} is on its way.` })
+  await notify({ userId, type: 'SECURITY', title: 'Physical card requested', body: `Your MegaPay card ending ${card.panLast4} is on its way.` })
   return card
 }
 
@@ -136,7 +136,7 @@ export interface CardDTO {
 export async function getCards(userId: string): Promise<CardDTO[]> {
   const cards = await prisma.card.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } })
   // Resolve the holder name live from the IC (KYC) full name, so cards issued before
-  // eKYC completion still show the verified name instead of the "ABUPAY MEMBER" fallback.
+  // eKYC completion still show the verified name instead of the "MEGAPAY MEMBER" fallback.
   const holder = await cardholderName(userId)
   return cards.map((c) => ({
     id: c.id,

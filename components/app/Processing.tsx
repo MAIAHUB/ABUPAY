@@ -2,7 +2,7 @@
 
 import { Logo } from '@/components/app/Logo'
 
-/** On-brand "processing" animation: a spinning ring around a pulsing AbuPay logo. */
+/** On-brand "processing" animation: a spinning ring around a pulsing MegaPay logo. */
 export function Processing({ label = 'Processing…', className = '' }: { label?: string; className?: string }) {
   return (
     <div className={`flex flex-col items-center gap-3 py-2 ${className}`}>

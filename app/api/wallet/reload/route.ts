@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   try {
     await assertPin(session.userId, parsed.data.pin)
     const txn = await reload(session.userId, sen, parsed.data.idempotencyKey ?? randomUUID(), parsed.data.rail)
-    return NextResponse.json({ ref: txn.reference, to: 'Your AbuPay wallet' })
+    return NextResponse.json({ ref: txn.reference, to: 'Your MegaPay wallet' })
   } catch (e) {
     return errorResponse(e)
   }

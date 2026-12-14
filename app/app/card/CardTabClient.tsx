@@ -119,9 +119,9 @@ export function CardTabClient({ initialCards }: { initialCards: CardDTO[] }) {
   }
 
   async function share(c: CardDTO) {
-    const text = `AbuPay ${c.network} • ${c.maskedPan} • ${c.expiry} • ${c.cardholderName}`
+    const text = `MegaPay ${c.network} • ${c.maskedPan} • ${c.expiry} • ${c.cardholderName}`
     try {
-      if (navigator.share) await navigator.share({ title: 'My AbuPay card', text })
+      if (navigator.share) await navigator.share({ title: 'My MegaPay card', text })
       else { await navigator.clipboard.writeText(text); toast.success('Card details copied') }
     } catch { /* user cancelled */ }
   }
@@ -143,7 +143,7 @@ export function CardTabClient({ initialCards }: { initialCards: CardDTO[] }) {
         <div className="card text-center py-8 space-y-4">
           <CreditCard className="w-10 h-10 text-primary-500 mx-auto" />
           <div>
-            <div className="font-semibold text-gray-900">Get your AbuPay card</div>
+            <div className="font-semibold text-gray-900">Get your MegaPay card</div>
             <p className="text-sm text-gray-500">Create a free virtual VISA to pay online instantly.</p>
           </div>
           <button className="btn btn-primary btn-lg w-full" disabled={busy} onClick={() => act('/api/card/issue', undefined, 'Virtual card created')}>
@@ -250,7 +250,7 @@ function ApplyPhysicalModal({ busy, onClose, onSubmit }: { busy: boolean; onClos
 
 function CardFace({ card, secure, holderName }: { card: CardDTO; secure?: Secure; holderName?: string | null }) {
   const frozen = card.status === 'FROZEN'
-  const holder = (holderName || 'AbuPay Member').toUpperCase()
+  const holder = (holderName || 'MegaPay Member').toUpperCase()
   return (
     <div className={`relative rounded-2xl p-6 text-white shadow-md bg-gradient-to-br from-primary-800 to-primary-500 overflow-hidden ${frozen ? 'opacity-60' : ''}`}>
       {/* subtle brand watermark */}

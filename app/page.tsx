@@ -6,7 +6,7 @@ import { Wallet, Send, ShieldCheck, ArrowRight } from 'lucide-react'
 import { Logo } from '@/components/app/Logo'
 
 /**
- * AbuPay splash — a 3-slide swipeable intro carousel. Swipe (or tap "Next") through
+ * MegaPay splash — a 3-slide swipeable intro carousel. Swipe (or tap "Next") through
  * Salary wallet → Send home → Licensed & secure, then land on the login / sign-up CTAs.
  * The illustration occupies ~65% of the screen on each slide.
  */

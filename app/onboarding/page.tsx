@@ -218,7 +218,7 @@ export default function Onboarding() {
     <OnboardingSlide
       icon={<CheckCircle2 className="w-12 h-12 text-green-500" />}
       title="You're all set"
-      subtitle="Your AbuPay wallet is verified and ready — Standard limits unlocked."
+      subtitle="Your MegaPay wallet is verified and ready — Standard limits unlocked."
       stepIndex={5}
       stepCount={STEP_COUNT}
       cta={{ label: 'Go to wallet', onClick: () => router.push('/app') }}

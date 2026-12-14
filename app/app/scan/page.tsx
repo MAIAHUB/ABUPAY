@@ -13,7 +13,7 @@ import { useViewer, usePinlessThreshold } from '@/components/app/ViewerProvider'
 type Tab = 'scan' | 'mine'
 type PayTarget = { kind: 'person'; phone: string; label: string } | { kind: 'merchant'; name: string }
 
-const PREFIX = 'ABUPAY:' // AbuPay person-QR payload, e.g. ABUPAY:+60123456789
+const PREFIX = 'ABUPAY:' // MegaPay person-QR payload, e.g. ABUPAY:+60123456789
 
 export default function ScanPay() {
   const viewer = useViewer()
@@ -102,7 +102,7 @@ export default function ScanPay() {
             </div>
           )}
           <div className="absolute bottom-0 inset-x-0 p-8 text-center text-white/80 text-sm">
-            Scan an AbuPay or DuitNow QR to pay
+            Scan an MegaPay or DuitNow QR to pay
           </div>
         </>
       ) : (
@@ -114,7 +114,7 @@ export default function ScanPay() {
             <div className="mx-auto inline-block p-3 rounded-2xl border-2 border-gray-200 bg-white">
               {myQr ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={myQr} alt="My AbuPay QR" className="w-60 h-60" />
+                <img src={myQr} alt="My MegaPay QR" className="w-60 h-60" />
               ) : (
                 <div className="w-60 h-60 grid place-items-center text-gray-400"><Loader2 className="w-6 h-6 animate-spin" /></div>
               )}

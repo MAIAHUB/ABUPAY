@@ -8,7 +8,7 @@ import { RecipientPicker } from './RecipientPicker'
 import { ReceiptScreen } from './ReceiptScreen'
 import { Processing } from './Processing'
 
-/** Create a money request from another AbuPay user. Used by Home quick-action and the Requests page. */
+/** Create a money request from another MegaPay user. Used by Home quick-action and the Requests page. */
 export function RequestMoneyModal({ onClose }: { onClose: () => void }) {
   const [payerPhone, setPayerPhone] = useState('')
   const [amount, setAmount] = useState('')

@@ -48,7 +48,7 @@ export default function AdminLogin() {
             <span className="section-label">Email</span>
             <div className="relative mt-1">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input className="input pl-9" type="email" autoComplete="username" placeholder="you@abupay.my" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
+              <input className="input pl-9" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
             </div>
           </label>
           <label className="block">

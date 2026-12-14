@@ -18,7 +18,7 @@ export default async function Points() {
 
       <section className="rounded-2xl p-6 text-white shadow-sm bg-gradient-to-br from-primary-700 to-primary-500 text-center">
         <Gift className="w-8 h-8 mx-auto text-white/80" />
-        <div className="mt-2 text-xs uppercase tracking-wider text-white/70">AbuPay points</div>
+        <div className="mt-2 text-xs uppercase tracking-wider text-white/70">MegaPay points</div>
         <div className="text-4xl font-semibold tabular-nums">{data.balance}</div>
         <div className="text-xs text-white/60 mt-1">Earn 1 point per RM1 reloaded</div>
       </section>

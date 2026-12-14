@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { Logo } from '@/components/app/Logo'
 import { formatMYR } from '@/lib/money'
 
-/** Payment receipt — AbuPay logo + amount + party + reference + time. */
+/** Payment receipt — MegaPay logo + amount + party + reference + time. */
 export function Receipt({
   amountSen,
   to,

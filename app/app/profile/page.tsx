@@ -35,7 +35,7 @@ export default async function ProfileTab() {
           {(viewer.name ?? viewer.phoneE164).charAt(0).toUpperCase()}
         </span>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold text-gray-900 truncate">{viewer.name ?? 'AbuPay Member'}</div>
+          <div className="font-semibold text-gray-900 truncate">{viewer.name ?? 'MegaPay Member'}</div>
           <div className="text-sm text-gray-500">{viewer.phoneE164}</div>
         </div>
         <span className="badge badge-primary">{tier === 'STANDARD' ? 'Standard' : 'Basic'}</span>

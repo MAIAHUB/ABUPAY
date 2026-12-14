@@ -44,7 +44,7 @@ export async function creditSalaryBatch(employerName: string, lines: SalaryLine[
   for (const item of batch.items) {
     const user = await prisma.user.findUnique({ where: { phoneE164: item.phoneE164 } })
     if (!user) {
-      await prisma.salaryItem.update({ where: { id: item.id }, data: { status: 'UNMATCHED', failureReason: 'No AbuPay account' } })
+      await prisma.salaryItem.update({ where: { id: item.id }, data: { status: 'UNMATCHED', failureReason: 'No MegaPay account' } })
       unmatched += 1
       continue
     }
