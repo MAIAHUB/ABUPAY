@@ -14,7 +14,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#061B5E',
+  themeColor: '#1A1A19',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           position="top-center"
           toastOptions={{
             duration: 3500,
-            style: { background: '#fff', color: '#172B4A', border: '1px solid #E5E7EB', borderRadius: '12px' },
+            style: { background: '#fff', color: '#31312F', border: '1px solid #E5E7EB', borderRadius: '12px' },
           }}
         />
       </body>

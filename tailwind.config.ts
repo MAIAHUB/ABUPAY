@@ -9,34 +9,34 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // AbuPay brand — royal blue (from the logo wordmark #082789)
+        // MegaPay charcoal wordmark (#31312F).
         primary: {
-          50:  '#EEF1FC',
-          100: '#DDE2F9',
-          200: '#B6BEF0',
-          300: '#8590E6',
-          400: '#5061D6',
-          500: '#2A49C0',
-          600: '#1536A1',
-          700: '#082789', // logo wordmark
-          800: '#07206F',
-          900: '#061B5E',
+          50:  '#F6F5F2',
+          100: '#E9E8E3',
+          200: '#D2D0C8',
+          300: '#ACAAA1',
+          400: '#77766F',
+          500: '#54534E',
+          600: '#41403C',
+          700: '#31312F',
+          800: '#252523',
+          900: '#1A1A19',
         },
-        // AbuPay accent — gold (from the logo tassel/seal #C78F13)
+        // MegaPay logo gold (#C1994D), with darker shades for text.
         accent: {
           50:  '#FBF3DE',
           100: '#F6E4B3',
           200: '#EECF7E',
           300: '#E4B948',
           400: '#D7A21F',
-          500: '#C78F13',
-          600: '#A5740E',
-          700: '#835A0A',
+          500: '#C1994D',
+          600: '#94702E',
+          700: '#74531D',
           800: '#5E4007',
           900: '#3D2A03',
         },
         brand: {
-          bg: '#F7F8FC',
+          bg: '#FAF8F3',
         },
       },
       fontFamily: {
